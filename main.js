@@ -90,7 +90,26 @@ const serial = async (
                 [sl, idSetores[0]]
             );
             console.log("valores inseridos no banco: ", sl);
+            
+            for (let i = 1; i < idSetores.length; i++) {
+                const setor = idSetores[i]
+                const variacao = (Math.random() - 0.5) * 1;
+                const slSetor = sl + variacao
 
+                await poolBancoDados.execute(
+                    `INSERT INTO captura (valor, fk_setor, fk_tipo_sensor) VALUES
+                    (?, ?, ?),
+                    (?, ?, ?)`,
+                    [irradianciaControle, setor, 1,
+                        irradiancia, setor, 2]
+                );
+
+                await poolBancoDados.execute(
+                    `INSERT INTO soiling_loss (valor, fk_setor) VALUES
+                    (?, ?)`,
+                    [slSetor, setor]
+                );
+            }
         }
 
     });
