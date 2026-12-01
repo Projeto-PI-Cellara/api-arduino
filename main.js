@@ -12,7 +12,8 @@ const HABILITAR_OPERACAO_INSERIR = true;
 
 // função para comunicação serial
 const serial = async (
-    listaIrradiancia
+    listaSensorSujo,
+    listaSensorControle
 ) => {
 
     // conexão com o banco de dados MySQL
@@ -51,16 +52,28 @@ const serial = async (
         console.log(data);
         const irradiancia = parseFloat(data);
 
-        // armazena os valores dos sensores nos arrays correspondentes
-        listaIrradiancia.push(irradiancia);
+        let irradianciaControle
+        if (listaSensorSujo.length <= 5) {
+            irradianciaControle = irradiancia
+        } else {
+            const i = (listaSensorSujo.length - 6) % 5;
+            irradianciaControle = listaSensorSujo[i]
+        }
+
+        // Armazena no sensor real
+        listaSensorSujo.push(irradiancia);
+        listaSensorControle.push(irradianciaControle);
+
 
         // insere os dados no banco de dados (se habilitado)
         if (HABILITAR_OPERACAO_INSERIR) {
 
-            // este insert irá inserir os dados na tabela "captura_sensor"
+            // este insert irá inserir os dados na tabela "captura"
             await poolBancoDados.execute(
-                `INSERT INTO captura_sensor (irradiancia, fk_sensor) VALUES (?, ?)`,
-            [irradiancia, 1]
+                `INSERT INTO captura (irradiancia, fk_sensor) VALUES
+                    (?, ?), // sensorSujeira
+                    (?, ?)` // sensorControle
+                [irradiancia, 1]
             );
             console.log("valores inseridos no banco: ", irradiancia);
         }
@@ -75,7 +88,7 @@ const serial = async (
 
 // função para criar e configurar o servidor web
 const servidor = (
-    listaIrradiancia
+    listaSensorSujo
 ) => {
     const app = express();
 
@@ -93,7 +106,7 @@ const servidor = (
 
     // define os endpoints da API para cada tipo de sensor
     app.get('/valor/irradiancia', (_, response) => {
-        return response.json(listaIrradiancia);
+        return response.json(listaSensorSujo);
     });
 
 }
@@ -102,13 +115,15 @@ const servidor = (
 // função principal assíncrona para iniciar a comunicação serial e o servidor web
 (async () => {
     // arrays para armazenar os valores dos sensores
-    const listaIrradiancia = [];
+    const listaSensorSujo = [];
+    const listaSensorControle = [];
 
     // inicia a comunicação serial
     await serial(
-        listaIrradiancia
-      );
-      
-      // inicia o servidor web
-      servidor(listaIrradiancia);
+        listaSensorSujo,
+        listaSensorControle
+    );
+
+    // inicia o servidor web
+    servidor(listaSensorSujo);
 })();
