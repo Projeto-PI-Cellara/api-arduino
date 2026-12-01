@@ -64,6 +64,7 @@ const serial = async (
         listaSensorSujo.push(irradiancia);
         listaSensorControle.push(irradianciaControle);
 
+        let sl = (1 - irradiancia / irradianciaControle) * 100
 
         // insere os dados no banco de dados (se habilitado)
         if (HABILITAR_OPERACAO_INSERIR) {
