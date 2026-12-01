@@ -10,6 +10,8 @@ const SERVIDOR_PORTA = 3300;
 // habilita ou desabilita a inserção de dados no banco de dados
 const HABILITAR_OPERACAO_INSERIR = true;
 
+const idSetores = [1, 2, 3, 4, 5]
+
 // função para comunicação serial
 const serial = async (
     listaSensorSujo,
@@ -53,10 +55,10 @@ const serial = async (
         const irradiancia = parseFloat(data);
 
         let irradianciaControle
-        if (listaSensorSujo.length <= 5) {
+        if (listaSensorSujo.length < 5) {
             irradianciaControle = irradiancia
         } else {
-            const i = (listaSensorSujo.length - 6) % 5;
+            const i = (listaSensorSujo.length - 5) % 5;
             irradianciaControle = listaSensorSujo[i]
         }
 
@@ -65,18 +67,30 @@ const serial = async (
         listaSensorControle.push(irradianciaControle);
 
         let sl = (1 - irradiancia / irradianciaControle) * 100
+        if (irradianciaControle == 0) {
+            sl = 100
+        }
 
         // insere os dados no banco de dados (se habilitado)
         if (HABILITAR_OPERACAO_INSERIR) {
-
             // este insert irá inserir os dados na tabela "captura"
             await poolBancoDados.execute(
-                `INSERT INTO captura (irradiancia, fk_sensor) VALUES
-                    (?, ?), // sensorSujeira
-                    (?, ?)` // sensorControle
-                [irradiancia, 1]
+                `INSERT INTO captura (valor, fk_setor, fk_tipo_sensor) VALUES
+                    (?, ?, ?),
+                    (?, ?, ?)`,
+                [irradianciaControle, idSetores[0], 1,
+                    irradiancia, idSetores[0], 2]
             );
-            console.log("valores inseridos no banco: ", irradiancia);
+            console.log("valores inseridos no banco: ", irradiancia, irradianciaControle);
+
+
+            await poolBancoDados.execute(
+                `INSERT INTO soiling_loss (valor, fk_setor) VALUES
+                    (?, ?)`,
+                [sl, idSetores[0]]
+            );
+            console.log("valores inseridos no banco: ", sl);
+
         }
 
     });
@@ -89,7 +103,8 @@ const serial = async (
 
 // função para criar e configurar o servidor web
 const servidor = (
-    listaSensorSujo
+    listaSensorSujo,
+    listaSensorControle
 ) => {
     const app = express();
 
@@ -106,14 +121,16 @@ const servidor = (
     });
 
     // define os endpoints da API para cada tipo de sensor
-    app.get('/valor/irradiancia', (_, response) => {
+    app.get('/capturas/sujeira', (_, response) => {
         return response.json(listaSensorSujo);
     });
 
+    app.get('/capturas/controle', (_, response) => {
+        return response.json(listaSensorControle);
+    });
 }
 
-
-// função principal assíncrona para iniciar a comunicação serial e o servidor web
+// função para criar e configurar o servidor web
 (async () => {
     // arrays para armazenar os valores dos sensores
     const listaSensorSujo = [];
@@ -126,5 +143,5 @@ const servidor = (
     );
 
     // inicia o servidor web
-    servidor(listaSensorSujo);
+    servidor(listaSensorSujo, listaSensorControle);
 })();
