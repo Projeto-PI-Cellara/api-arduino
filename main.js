@@ -22,7 +22,7 @@ const serial = async (
     let poolBancoDados = mysql.createPool(
         {
             host: '127.0.0.1',
-            user: 'insert_cellara',
+            user: 'cellara_dml',
             password: '#Urubu100',
             database: 'cellara',
             port: 3307
@@ -83,18 +83,31 @@ const serial = async (
             );
             console.log("valores inseridos no banco: ", irradiancia, irradianciaControle);
 
+            let tipo_alerta = null
+            if (sl >= 10) {
+                tipo_alerta = 2
+            } else if (sl >= 5) {
+                tipo_alerta = 1
+            }
 
             await poolBancoDados.execute(
-                `INSERT INTO soiling_loss (valor, fk_setor) VALUES
-                    (?, ?)`,
-                [sl, idSetores[0]]
+                `INSERT INTO soiling_loss (valor, fk_setor, fk_tipo_alerta) VALUES
+                    (?, ?, ?)`,
+                [sl, idSetores[0], tipo_alerta]
             );
             console.log("valores inseridos no banco: ", sl);
-            
+
             for (let i = 1; i < idSetores.length; i++) {
                 const setor = idSetores[i]
                 const variacao = (Math.random() - 0.5) * 1;
                 const slSetor = sl + variacao
+
+                let tipo_alerta = null
+                if (slSetor >= 10) {
+                    tipo_alerta = 2
+                } else if (slSetor >= 5) {
+                    tipo_alerta = 1
+                }
 
                 await poolBancoDados.execute(
                     `INSERT INTO captura (valor, fk_setor, fk_tipo_sensor) VALUES
@@ -105,9 +118,9 @@ const serial = async (
                 );
 
                 await poolBancoDados.execute(
-                    `INSERT INTO soiling_loss (valor, fk_setor) VALUES
-                    (?, ?)`,
-                    [slSetor, setor]
+                    `INSERT INTO soiling_loss (valor, fk_setor, fk_tipo_alerta) VALUES
+                    (?, ?, ?)`,
+                    [slSetor, setor, tipo_alerta]
                 );
             }
         }
