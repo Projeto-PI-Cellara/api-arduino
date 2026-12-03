@@ -25,7 +25,7 @@ const serial = async (
             user: 'cellara_dml',
             password: '#Urubu100',
             database: 'cellara',
-            port: 3306
+            port: 3307
         }
     ).promise();
 
