@@ -9,7 +9,7 @@ const SERVIDOR_PORTA = 3300;
 
 // habilita ou desabilita a inserção de dados no banco de dados
 const HABILITAR_OPERACAO_INSERIR = true;
-
+const CALIBRACAO = 0.3
 const idSetores = [1, 2, 3, 4, 5]
 
 // função para comunicação serial
@@ -25,7 +25,7 @@ const serial = async (
             user: 'cellara_dml',
             password: '#Urubu100',
             database: 'cellara',
-            port: 3307
+            port: 3306
         }
     ).promise();
 
@@ -66,9 +66,12 @@ const serial = async (
         listaSensorSujo.push(irradiancia);
         listaSensorControle.push(irradianciaControle);
 
-        let sl = (1 - irradiancia / irradianciaControle) * 100
+        let sl = ((1 - irradiancia / irradianciaControle) * 100) * CALIBRACAO
         if (irradianciaControle == 0) {
             sl = 100
+        }
+        if(sl < 0) {
+            sl = 0
         }
 
         // insere os dados no banco de dados (se habilitado)
@@ -95,11 +98,11 @@ const serial = async (
                     (?, ?, ?)`,
                 [sl, idSetores[0], tipo_alerta]
             );
-            console.log("valores inseridos no banco: ", sl);
+            console.log("valores inseridos (sl) no banco: ", sl);
 
             for (let i = 1; i < idSetores.length; i++) {
                 const setor = idSetores[i]
-                const variacao = (Math.random() - 0.5) * 1;
+                const variacao = Math.random() * 2
                 const slSetor = sl + variacao
 
                 let tipo_alerta = null
