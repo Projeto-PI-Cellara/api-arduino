@@ -21,7 +21,7 @@ const serial = async (
     // conexão com o banco de dados MySQL
     let poolBancoDados = mysql.createPool(
         {
-            host: '127.0.0.1',
+            host: '10.18.32.88',
             user: 'cellara_dml',
             password: '#Urubu100',
             database: 'cellara',
@@ -61,7 +61,11 @@ const serial = async (
             const i = (listaSensorSujo.length - 5) % 5;
             irradianciaControle = listaSensorSujo[i]
         }
+        console.log("ANTES:" + irradianciaControle)
 
+        irradianciaControle += 10
+        console.log("DEPOIS:" + irradianciaControle)
+        
         // Armazena no sensor real
         listaSensorSujo.push(irradiancia);
         listaSensorControle.push(irradianciaControle);
@@ -70,7 +74,7 @@ const serial = async (
         if (irradianciaControle == 0) {
             sl = 100
         }
-        if(sl < 0) {
+        if (sl < 0) {
             sl = 0
         }
 
